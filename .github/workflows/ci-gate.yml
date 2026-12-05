@@ -1,25 +1,16 @@
-# CI Gate - Conditional Required Checks
+# CI Gate: thin caller of the org reusable gate plus repo-local checks.
 #
-# FRAMEWORK: Merge Gatekeeper Pattern
-# ====================================
-# Solves: "Required checks that only run when relevant files change"
+# The workflow runs on every pull request, with no path filter at workflow
+# level. `changes` detects which file categories changed and the repo-local
+# checks run only for them. Job `gate` calls the shared gate (markdown lint,
+# file size, token limits) and needs the repo-local jobs: it runs when none of
+# them failed and reports `gate / Merge Gate`, the one required check.
 #
-# Problem: GitHub branch protection only supports "always required" or "not required"
-#          Path-filtered workflows that don't run = pending forever = blocks merge
-#
-# Solution: Single workflow that:
-# 1. Always triggers on ALL PRs (no path filters at workflow level)
-# 2. Detects which file categories changed
-# 3. Calls reusable workflows conditionally (skipped = success)
-# 4. Final "Merge Gate" job aggregates all results
-#
-# Branch Protection: Set ONLY "Merge Gate" as required check
-#
-# Adding New Checks:
+# Adding a repo-local check:
 # 1. Create reusable workflow: _your-check.yml with `on: workflow_call`
 # 2. Add filter pattern under `changes.steps.filter.with.filters`
 # 3. Add job that calls the reusable workflow with appropriate `if:` condition
-# 4. Add job name to `gate.needs` array and `allowed-skips`
+# 4. Add job name to `gate.needs`
 
 name: CI Gate
 
@@ -115,7 +106,11 @@ jobs:
   # Markdown lint, file size and token limits via the org reusable gate. Its
   # `markdown` filter also lists the AI-config paths so `token_limits` fires
   # on them; the gate runs `_token-limits.yml` against .token-limits.yaml.
-  shared-gate:
+  gate:
+    needs: [changes, cclint, validate-cclint, validate-instructions, yaml-lint]
+    # Skipped checks are fine; a failed or cancelled one leaves
+    # `gate / Merge Gate` unreported, which blocks the merge.
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     permissions:
       contents: read
       pull-requests: read
@@ -153,30 +148,3 @@ jobs:
     needs: changes
     if: needs.changes.outputs.yaml == 'true' || needs.changes.outputs.workflows == 'true'
     uses: ./.github/workflows/_yaml-lint.yml
-
-  # ==========================================================================
-  # MERGE GATE - The ONLY required check in branch protection
-  # ==========================================================================
-  gate:
-    name: Merge Gate
-    needs:
-      - changes
-      - cclint
-      - validate-cclint
-      - shared-gate
-      - validate-instructions
-      - yaml-lint
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - name: Check all results
-        uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # release/v1
-        with:
-          # Jobs that can be skipped based on file changes or deps-only
-          allowed-skips: >-
-            cclint,
-            validate-cclint,
-            validate-instructions,
-            yaml-lint
-          jobs: ${{ toJSON(needs) }}

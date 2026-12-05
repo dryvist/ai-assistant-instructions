@@ -5,6 +5,7 @@
   ],
   "customManagers": [
     {
+      "description": "Track the pinned commit of the linked upstream instructions file.",
       "customType": "regex",
       "managerFilePatterns": ["/^AGENTS\\.md$/"],
       "matchStrings": ["blob/(?<currentDigest>[a-f0-9]{40})/CLAUDE\\.md"],

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.8](https://github.com/dryvist/ai-assistant-instructions/compare/v1.34.7...v1.34.8) (2026-12-05)
+
+
+### Bug Fixes
+
+* reference the prompt catalog by its major version tag ([#1019](https://github.com/dryvist/ai-assistant-instructions/issues/1019)) ([dd0132f](https://github.com/dryvist/ai-assistant-instructions/commit/dd0132fe862817b9ff4ee983e39a9c83a030b7f9))
+
 ## [1.34.7](https://github.com/dryvist/ai-assistant-instructions/compare/v1.34.6...v1.34.7) (2026-11-21)
 
 
