@@ -3,7 +3,7 @@
 ## Installation
 
 These workflows live in `.github/workflows/` and run automatically — no installation step is required.
-Branch protection rules reference the **Merge Gate** check (see below).
+Pull requests merge on the **`gate / Merge Gate`** check (see below).
 
 ```text
 # To enable on a fork or new clone:
@@ -16,33 +16,17 @@ git clone https://github.com/JacobPEvans/ai-assistant-instructions.git
 Workflows trigger on pull-request events and push-to-`main`.
 Open a PR to exercise the full CI Gate, or push to `main` to run the push-only wrappers.
 
-## Merge Gatekeeper Pattern
+## CI Gate
 
-This repository uses the **Merge Gatekeeper Pattern** for CI validation on pull requests.
+`ci-gate.yml` is the one pull-request workflow that decides a merge:
 
-### Problem Solved
+1. It runs on every pull request, with no path filter at workflow level.
+2. Job `changes` detects which file categories changed.
+3. Repo-local checks run only for the categories that changed.
+4. Job `gate` calls the shared gate in `JacobPEvans/.github` and needs the repo-local checks.
+   It runs when none of them failed or was cancelled.
 
-GitHub branch protection only supports "always required" or "not required" status checks.
-Path-filtered workflows that don't run result in pending status forever, blocking merges.
-
-### Solution
-
-A single `ci-gate.yml` workflow that:
-
-1. **Always triggers** on ALL PRs (no path filters at workflow level)
-2. **Detects** which file categories changed using `dorny/paths-filter`
-3. **Calls** reusable workflows conditionally (skipped jobs = success)
-4. **Aggregates** results into a single "Merge Gate" check via `re-actors/alls-green`
-
-### Branch Protection Setup
-
-Set **only** "Merge Gate" as the required status check:
-
-```text
-Settings → Rules → Rulesets → main
-  → Require status checks to pass
-  → Add: "Merge Gate"
-```
+The one required check is `gate / Merge Gate`. The organization ruleset sets it.
 
 ## PR Check Names
 
@@ -53,12 +37,12 @@ These are the check names that appear in GitHub PR status:
 | CI Gate / Detect Changes | Identifies which file categories changed |
 | CI Gate / Claude Code Lint | Validates Claude Code configuration |
 | CI Gate / Schema Validation | Validates cclint schema/config |
-| CI Gate / Markdown Lint | Checks markdown formatting (shared: `JacobPEvans/.github`) |
-| CI Gate / Token Limit Check | Enforces token usage limits (shared: `JacobPEvans/.github`) |
-| CI Gate / File Size | Enforces file size limits (shared: `JacobPEvans/.github`) |
+| gate / Markdown Lint | Checks markdown formatting (shared: `JacobPEvans/.github`) |
+| gate / Token Limit Check | Enforces token usage limits (shared: `JacobPEvans/.github`) |
+| gate / File Size | Enforces file size limits (shared: `JacobPEvans/.github`) |
 | CI Gate / Instruction Validation | Validates required instruction files |
 | CI Gate / YAML Lint | Validates YAML syntax |
-| CI Gate / Merge Gate | Aggregates all check results (REQUIRED) |
+| gate / Merge Gate | Reports the result of the gate (REQUIRED) |
 
 ## Path Filter Categories
 
@@ -99,8 +83,8 @@ These are the check names that appear in GitHub PR status:
 ├─────────────────────────┤     ├─────────────────────────┤
 │ • Detects file changes  │     │ cclint.yml              │
 │ • Calls reusable flows  │     │ markdownlint.yml        │
-│ • Merge Gate aggregates │     │ token-limits.yml        │
-│ • ONLY required check   │     │ file-size.yml           │
+│ • Job `gate` reports    │     │ token-limits.yml        │
+│   gate / Merge Gate     │     │ file-size.yml           │
 └─────────────────────────┘     │ validate-cclint-schema  │
                                 │ validate-instructions   │
                                 │ yaml-lint.yml           │
@@ -123,7 +107,7 @@ activates automatically if either file type is added.
    (local, or in `JacobPEvans/.github` if other repos will share it)
 2. Add filter pattern under `changes.steps.filter.with.filters` in `ci-gate.yml`
 3. Add job that calls the reusable workflow with appropriate `if:` condition
-4. Add job name to `gate.needs` array and `allowed-skips`
+4. Add job name to `gate.needs`
 5. Create push-to-main wrapper: `your-check.yml` calling the reusable workflow
 
 ## Special Handling
@@ -133,9 +117,9 @@ activates automatically if either file type is added.
 PRs from `app/renovate` with titles starting with `chore(deps)` skip expensive checks
 like `token-limits` to speed up dependency update merges.
 
-### Workflows Not in Merge Gate
+### Workflows Outside the Gate
 
-These workflows run independently and are not part of the Merge Gate:
+These workflows run independently and are not part of the CI Gate:
 
 - `issue-resolver.yml` - Auto-labels GitHub issues
 - `link-check.yml` - Validates links (push to main only)
