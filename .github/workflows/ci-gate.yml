@@ -108,8 +108,8 @@ jobs:
   # on them; the gate runs `_token-limits.yml` against .token-limits.yaml.
   gate:
     needs: [changes, cclint, validate-cclint, validate-instructions, yaml-lint]
-    # Always runs so a failed or cancelled job fails `gate / Merge Gate` instead of skipping it.
-    if: ${{ !cancelled() }}
+    # Always runs, even on cancellation, so a failed or cancelled job fails `gate / Merge Gate`.
+    if: ${{ always() }}
     permissions:
       contents: read
       pull-requests: read
