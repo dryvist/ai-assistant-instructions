@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.9](https://github.com/JacobPEvans-ai/ai-assistant-instructions/compare/v1.34.8...v1.34.9) (2026-12-12)
+
+
+### Bug Fixes
+
+* **ci:** run the merge gate on every result ([#1023](https://github.com/JacobPEvans-ai/ai-assistant-instructions/issues/1023)) ([9aa0bde](https://github.com/JacobPEvans-ai/ai-assistant-instructions/commit/9aa0bde0bd78d3700f55a31b8d7bda52d5c4a689))
+
 ## [1.34.8](https://github.com/dryvist/ai-assistant-instructions/compare/v1.34.7...v1.34.8) (2026-12-05)
 
 
