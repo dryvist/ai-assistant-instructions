@@ -108,9 +108,8 @@ jobs:
   # on them; the gate runs `_token-limits.yml` against .token-limits.yaml.
   gate:
     needs: [changes, cclint, validate-cclint, validate-instructions, yaml-lint]
-    # Skipped checks are fine; a failed or cancelled one leaves
-    # `gate / Merge Gate` unreported, which blocks the merge.
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    # Always runs, even on cancellation, so a failed or cancelled job fails `gate / Merge Gate`.
+    if: ${{ always() }}
     permissions:
       contents: read
       pull-requests: read
@@ -136,6 +135,8 @@ jobs:
           - 'CLAUDE.md'
           - '.cclintrc.jsonc'
           - 'agentsmd/**'
+      caller_jobs: ${{ toJSON(needs) }}
+      caller_allowed_skips: cclint,validate-cclint,validate-instructions,yaml-lint
 
   validate-instructions:
     name: Instruction Validation
